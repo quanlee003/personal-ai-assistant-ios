@@ -4,7 +4,7 @@ import struct
 from pathlib import Path
 from typing import Literal
 
-from openai import APIError, OpenAI
+from .gateway import GatewayError, chat_completion
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 class VisionError(RuntimeError):
@@ -104,55 +104,50 @@ def observe_screen(
     ).decode("ascii")
 
     try:
-        with OpenAI(
-            api_key=api_key,
-            base_url="https://ai-gateway.vercel.sh/v1",
-            timeout=60.0,
-            max_retries=0,
-        ) as client:
-            response = client.chat.completions.create(
-                model=model,
-                messages=[
-                    {
-                        "role": "system",
-                        "content": system_prompt,
-                    },
-                    {
-                        "role": "user",
-                        "content": [
-                            {
-                                "type": "text",
-                                "text": (
-                                    f"Kích thước ảnh: "
-                                    f"{width} x {height} pixel.\n"
-                                    f"Yêu cầu: {request}"
+        response = chat_completion(
+            api_key=api_key, timeout=60.0,
+            model=model,
+            messages=[
+                {
+                    "role": "system",
+                    "content": system_prompt,
+                },
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "text",
+                            "text": (
+                                f"Kích thước ảnh: "
+                                f"{width} x {height} pixel.\n"
+                                f"Yêu cầu: {request}"
+                            ),
+                        },
+                        {
+                            "type": "image_url",
+                            "image_url": {
+                                "url": (
+                                    "data:image/png;base64,"
+                                    f"{image_data}"
                                 ),
                             },
-                            {
-                                "type": "image_url",
-                                "image_url": {
-                                    "url": (
-                                        "data:image/png;base64,"
-                                        f"{image_data}"
-                                    ),
-                                },
-                            },
-                        ],
-                    },
-                ],
-                max_tokens=1200,
-                response_format={
-                    "type": "json_schema",
-                    "json_schema": {
-                        "name": "screen_observation",
-                        "schema": (
-                            ScreenObservation.model_json_schema()
-                        ),
-                    },
+                        },
+                    ],
                 },
-            )
+            ],
+            max_tokens=1200,
+            response_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "screen_observation",
+                    "schema": (
+                        ScreenObservation.model_json_schema()
+                    ),
+                },
+            },
+        )
 
-    except APIError as exc:
+    except GatewayError as exc:
         status = getattr(exc, "status_code", None)
         detail = (
             f" HTTP {status}."

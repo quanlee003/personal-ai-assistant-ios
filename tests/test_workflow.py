@@ -37,11 +37,11 @@ class WorkflowTests(unittest.TestCase):
             with self.subTest(action=action), patch('builtins.input', side_effect=AssertionError), patch(
                     'iphone_assistant.endpoint.record_until_silence', return_value=b'audio'), patch(
                     'iphone_assistant.speech.transcribe_vietnamese', return_value='test request'), patch(
-                    'iphone_assistant.wda.WDABackend') as wda, patch.object(intent, 'OpenAI') as intent_api, patch.object(
-                    vision, 'OpenAI') as vision_api:
-                intent_api.return_value.__enter__.return_value.chat.completions.create.return_value = response({
+                    'iphone_assistant.wda.WDABackend') as wda, patch.object(intent, 'chat_completion') as intent_api, patch.object(
+                    vision, 'chat_completion') as vision_api:
+                intent_api.return_value = response({
                     'decision': 'action', 'action': action, 'direction': 'none', 'value': value, 'message': ''})
-                vision_api.return_value.__enter__.return_value.chat.completions.create.return_value = response({
+                vision_api.return_value = response({
                     'status': 'found', 'screen_summary': 'Settings', 'target_description': value,
                     'target_location': 'heading', 'message': 'Expected heading visible'})
                 backend = wda.return_value
@@ -56,8 +56,8 @@ class WorkflowTests(unittest.TestCase):
                 self.assertEqual(result.steps_acknowledged, expected_steps)
                 backend.open_settings.assert_called_once()
                 self.assertEqual(backend.click_battery.call_count, expected_steps - 1)
-                self.assertEqual(intent_api.call_args.kwargs['max_retries'], 0)
-                self.assertEqual(vision_api.call_args.kwargs['max_retries'], 0)
+                self.assertEqual(intent_api.call_args.kwargs['timeout'], 30.0)
+                self.assertEqual(vision_api.call_args.kwargs['timeout'], 60.0)
                 self.assertEqual(json.loads(next(self.root.glob(
                     'runtime/direct-results/*/result.json')).read_text(encoding='utf-8'))['status'], 'verified_match')
 
@@ -83,7 +83,7 @@ class WorkflowTests(unittest.TestCase):
         for raw in [b'', b'not png', b'\x89PNG\r\n\x1a\n' + struct.pack('>I', 13) + b'IHDR' + struct.pack('>II', 0, 10)]:
             p = self.root / 'bad.png'
             p.write_bytes(raw)
-            with patch.object(vision, 'OpenAI') as api, self.assertRaises(vision.VisionError):
+            with patch.object(vision, 'chat_completion') as api, self.assertRaises(vision.VisionError):
                 vision.observe_screen(p, 'Check Settings', system_prompt='verification')
             api.assert_not_called()
 

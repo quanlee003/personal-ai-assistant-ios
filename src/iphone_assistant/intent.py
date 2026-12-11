@@ -2,7 +2,7 @@ import os
 from dataclasses import dataclass
 from typing import Literal
 
-from openai import APIError, OpenAI
+from .gateway import GatewayError, chat_completion
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from .commands import Command
@@ -136,35 +136,30 @@ def understand_intent(transcript: str, *, system_prompt: str) -> IntentResult:
         raise IntentError("AI_GATEWAY_MODEL đang trống.")
 
     try:
-        with OpenAI(
-            api_key=api_key,
-            base_url="https://ai-gateway.vercel.sh/v1",
-            timeout=30.0,
-            max_retries=0,
-        ) as client:
-            response = client.chat.completions.create(
-                model=model,
-                messages=[
-                    {
-                        "role": "system",
-                        "content": system_prompt,
-                    },
-                    {
-                        "role": "user",
-                        "content": transcript,
-                    },
-                ],
-                max_tokens=500,
-                response_format={
-                    "type": "json_schema",
-                    "json_schema": {
-                        "name": "iphone_intent",
-                        "schema": ModelIntent.model_json_schema(),
-                    },
+        response = chat_completion(
+            api_key=api_key, timeout=30.0,
+            model=model,
+            messages=[
+                {
+                    "role": "system",
+                    "content": system_prompt,
                 },
-            )
+                {
+                    "role": "user",
+                    "content": transcript,
+                },
+            ],
+            max_tokens=500,
+            response_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "iphone_intent",
+                    "schema": ModelIntent.model_json_schema(),
+                },
+            },
+        )
 
-    except APIError as exc:
+    except GatewayError as exc:
         status = getattr(exc, "status_code", None)
         detail = (
             f" HTTP {status}."
