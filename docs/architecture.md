@@ -33,6 +33,7 @@ direct_cli (auto hoặc debug)
 | `speech.py` | Thu thủ công trong debug, gửi WAV đến Deepgram. |
 | `endpoint.py` | Thu auto, kết thúc theo âm lượng/im lặng, timeout và giới hạn thời lượng. |
 | `intent.py` | Schema/validation và client AI Gateway: open_app, select_target, select_tab, go_back, scroll, open_item, stop. |
+| `gateway.py` | HTTPS Chat Completions bằng urllib, một request, không redirect/retry; kiểm tra cấu trúc và giới hạn kích thước phản hồi. Không dùng SDK OpenAI/jiter. |
 | `vision.py` | Kiểm tra PNG, gửi ảnh, kiểm tra schema và tính nhất quán của kết luận. |
 | `verification.py` | Prompt đánh giá màn hình sau thao tác; không thao tác thiết bị. |
 

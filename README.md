@@ -338,7 +338,10 @@ python -m venv .venv
 ```
 
 Lệnh này **chỉ cài ứng dụng Python**, chưa thiết lập WDA/USB/DDI. Dependency chính
-gồm sounddevice, python-dotenv, openai và pydantic; không còn extra/dependency TTS.
+gồm sounddevice, python-dotenv và pydantic; không còn extra/dependency TTS.
+AI Gateway được gọi bằng HTTPS qua thư viện chuẩn Python, không phụ thuộc SDK
+OpenAI/jiter. Cách này tránh lỗi nạp DLL jiter bị Windows Application Control
+chặn mà không thay đổi chính sách bảo mật. Giữ schema, timeout và không retry.
 Phần cài WDA và công cụ thiết bị hiện vẫn cần chuẩn bị riêng. Trên máy đã thiết
 lập không cần cài lại mỗi lần dùng.
 
@@ -403,7 +406,10 @@ Tính đến 18/11/2026:
   `steps_attempted=2`, `steps_acknowledged=2`, `error_code=null`; người dùng xác
   nhận hoạt động tốt. Đã kiểm chứng giọng nói → AI → launch/click → AI xác minh.
   Không suy ra hai lượt thuộc cùng một phiên vì bản ghi chưa có session ID.
-- 137 tests đạt; test thông thường không tác động iPhone hoặc gọi cloud.
+- 141 tests đạt; test thông thường không tác động iPhone hoặc gọi cloud.
+- Ngày 11/12/2026, sửa lỗi import jiter ở bước intent; kiểm thử yêu cầu văn bản
+  “mở Zalo” qua AI Gateway → WDA trên iPhone đạt `verified_match`. Chưa kiểm thử
+  lại microphone hoặc gửi ảnh thực tế trong lượt sửa này.
 - Luồng AI chọn mục trên máy thật đã mở Pin trong Cài đặt và Music trong App
   Store, xác minh bằng tiêu đề đích. Màn hình Tệp đã thử không có mục đủ điều
   kiện nên không thao tác. Một lần bấm Cài đặt chung chưa chuyển trang và được
